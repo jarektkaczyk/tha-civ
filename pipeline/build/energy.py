@@ -383,18 +383,20 @@ def merge(lists: list[tuple[str, list[dict]]], log: list | None = None) -> list[
       "Phu My 4"; OSM "Loc Ninh 1-2-3" is GEM "Loc Ninh 1", "Loc Ninh 2" and "Loc Ninh 3"). Planned plants count:
       an OSM wind farm of 241 MW is a GEM farm of 99 MW and its 141 MW extension in construction.
     Planned plants (GEM) are dropped at the end, with the records they took.
-    An alias that two or more records carry ("Thailand MWE", "304-Ip") is no plant's name; an alias without numbers
-    takes the numbers of its plant's own name.
+    An alias that two or more records carry ("Thailand MWE", "304-Ip") is no plant's name, unless it is the name of a
+    record; an alias without numbers takes the numbers of its plant's own name.
     `log`, when given, gets one (source, name, kept source, kept name, name similarity or None, km, kind) per merge."""
     global _SHARED
     carriers: dict[tuple, set] = defaultdict(set)
+    named: set = set()  # keys that are the name of a record: the identity of a plant, whoever carries them as an alias
     for _src, points in lists:
         for p in points:
+            named |= {k for k in (name_key(str(t)) for t in (p.get("name"), p.get("name_en"), p.get("name_local")) if t) if k}
             for a in p.get("aliases") or ():
                 k = name_key(str(a)) if a else None
                 if k:
                     carriers[k].add(p["id"])
-    _SHARED = {k for k, ids in carriers.items() if len(ids) > 1}
+    _SHARED = {k for k, ids in carriers.items() if len(ids) > 1 and k not in named}
     kept: list[dict] = []
     buckets: dict[tuple, list[dict]] = defaultdict(list)
     by_name: dict[tuple, list[dict]] = defaultdict(list)

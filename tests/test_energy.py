@@ -228,6 +228,19 @@ class Plants(unittest.TestCase):
         o = {"id": "osm:5", "tech": "gas", "name": "Gulf CRN power station", "mw": None, "start": None, "status": "operating", "lat": 14.1, "lon": 100.7}
         self.assertEqual(len(energy.merge([("energy_gem", [g]), ("energy_osm", [o])])), 1)
 
+    def test_alias_that_is_also_a_name_still_joins(self):
+        # Both records carry "Ras Laffan C" as an alias and a third record has it as its name: it is one plant.
+        g = {"id": "gem:1", "tech": "gas", "name": "Ras Laffan C power plant", "aliases": ["Ras Laffan C power and desalination plant"], "mw": 2732.0, "start": 2011, "status": "operating", "lat": 25.93, "lon": 51.52}
+        o = {"id": "osm:1", "tech": "gas", "name": "Ras Girtas Power Station", "aliases": ["Ras Laffan 'C' Power Plant"], "mw": 2730.0, "start": None, "status": "operating", "lat": 25.937, "lon": 51.522}
+        self.assertEqual(len(energy.merge([("energy_gem", [g]), ("energy_osm", [o])])), 1)
+
+    def test_shared_alias_that_is_a_name_still_joins(self):
+        # Two records carry "Bangpa in power station" as an alias, a third has it as its name: the OSM record joins it.
+        g = {"id": "gem:1", "tech": "gas", "name": "Bangpa-in power station", "aliases": [], "mw": 234.0, "start": 2013, "status": "operating", "lat": 14.198, "lon": 100.582}
+        o = {"id": "osm:1", "tech": "gas", "name": "Bangpa-In Cogeneration Power Plant", "aliases": ["Bangpa in power station"], "mw": None, "start": None, "status": "operating", "lat": 14.197, "lon": 100.587}
+        s = {"id": "gem:2", "tech": "solar", "name": "Sunny Bangchak solar farm", "aliases": ["Bangpa in power station"], "mw": 43.9, "start": 2016, "status": "operating", "lat": 14.169, "lon": 100.553}
+        self.assertEqual(len(energy.merge([("energy_gem", [g, s]), ("energy_osm", [o])])), 2)
+
     def test_alias_without_numbers_takes_the_numbers_of_the_name(self):
         p = {"name": "Amata B.Grimm Power Plant 4 & 5", "aliases": ["amata bgrimm power limited"]}
         q = {"name": "Amata B.Grimm Power Plant 1 & 2", "aliases": ["amata bgrimm power limited"]}
